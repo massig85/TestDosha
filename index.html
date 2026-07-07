@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Ayurvedico — Valutazione Costituzionale Dosha</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root {
+    --vata: #8a7ca8;
+    --pitta: #c0563a;
+    --kapha: #5a8a6e;
+    --bg: #faf6f0;
+    --ink: #2e2a26;
+    --paper: #ffffff;
+    --muted: #8a8278;
+    --border: #e6ddd0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: var(--bg);
+    color: var(--ink);
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  header h1 {
+    font-size: 1.6rem;
+    margin: 0 0 6px;
+    letter-spacing: 0.02em;
+  }
+  header .subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-style: italic;
+  }
+  .intro-box {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin-bottom: 26px;
+    font-size: 0.92rem;
+    color: #4a443c;
+  }
+  .intro-box strong { color: var(--ink); }
+  .name-field {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+  }
+  .name-field label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .name-field input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 1rem;
+    background: #fffdfa;
+  }
+  .progress-bar {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    padding: 10px 0 14px;
+    z-index: 10;
+  }
+  .progress-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--vata), var(--pitta), var(--kapha));
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .progress-label {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .section-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 30px 0 10px 4px;
+  }
+  .question-card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 14px;
+  }
+  .question-text {
+    font-size: 1.02rem;
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    font-size: 0.94rem;
+  }
+  .option:hover {
+    background: #f5f0e8;
+  }
+  .option.selected {
+    background: #f0ebe0;
+    border-color: #c9bda4;
+  }
+  .option input[type="radio"] {
+    margin-top: 3px;
+    accent-color: var(--ink);
+  }
+  .nav-buttons {
+    display: flex;
+    justify-content: center;
+    margin-top: 30px;
+  }
+  button.primary {
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    padding: 13px 34px;
+    border-radius: 24px;
+    font-size: 1rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  button.primary:hover { opacity: 0.85; }
+  button.primary:disabled {
+    background: var(--border);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+  button.secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 10px 22px;
+    border-radius: 24px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    cursor: pointer;
+    margin-right: 10px;
+  }
+  /* Results */
+  #results { display: none; }
+  .results-header { text-align: center; margin-bottom: 24px; }
+  .results-header h2 { margin: 0 0 4px; font-size: 1.4rem; }
+  .results-header .for-name { color: var(--muted); font-size: 0.9rem; }
+  .bars {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 24px 18px;
+    margin-bottom: 20px;
+  }
+  .bar-row { margin-bottom: 18px; }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.95rem;
+    margin-bottom: 6px;
+  }
+  .bar-label .dosha-name { font-weight: bold; }
+  .bar-track {
+    height: 16px;
+    background: #f0ebe0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 8px;
+    width: 0%;
+    transition: width 0.8s ease;
+  }
+  .bar-fill.vata { background: var(--vata); }
+  .bar-fill.pitta { background: var(--pitta); }
+  .bar-fill.kapha { background: var(--kapha); }
+  .profile-tag {
+    text-align: center;
+    font-size: 1.15rem;
+    margin: 18px 0 24px;
+    padding: 14px;
+    background: #f0ebe0;
+    border-radius: 10px;
+    font-style: italic;
+  }
+  .dosha-detail {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--ink);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+  }
+  .dosha-detail.vata { border-left-color: var(--vata); }
+  .dosha-detail.pitta { border-left-color: var(--pitta); }
+  .dosha-detail.kapha { border-left-color: var(--kapha); }
+  .dosha-detail h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .dosha-detail p { margin: 0; font-size: 0.92rem; color: #4a443c; }
+  .disclaimer {
+    margin-top: 30px;
+    background: #fdf8ee;
+    border: 1px solid #e8dcc0;
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 0.85rem;
+    color: #6b5f4a;
+  }
+  .disclaimer strong { color: #4a3f2c; }
+  .restart-row {
+    text-align: center;
+    margin-top: 24px;
+  }
+  .email-status {
+    text-align: center;
+    margin-top: 16px;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    display: none;
+  }
+  .email-status.sending {
+    background: #f0ebe0;
+    color: #6b5f4a;
+    display: block;
+  }
+  .email-status.success {
+    background: #eaf3ec;
+    color: #2d6a3f;
+    display: block;
+  }
+  .email-status.error {
+    background: #fdecea;
+    color: #a33;
+    display: block;
+  }
+  @media print {
+    .progress-bar, .nav-buttons, .restart-row, button, .email-status { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Test Ayurvedico — Costituzione Doshica</h1>
+    <div class="subtitle">Screening indicativo di Vata · Pitta · Kapha</div>
+  </header>
+
+  <div class="intro-box">
+    Questo questionario offre un'<strong>ipotesi orientativa</strong> sulla tua costituzione (Prakriti), non una diagnosi.
+    Rispondi pensando alle tendenze che ti hanno accompagnato per <strong>la maggior parte della vita</strong> (non a come ti senti oggi, che riflette piuttosto eventuali squilibri temporanei — Vikriti). Se due risposte ti sembrano entrambe vere, scegli quella più caratteristica nel tempo.
+  </div>
+
+  <div class="name-field">
+    <label for="personName">Nome</label>
+    <input type="text" id="personName" placeholder="es. Mario Rossi">
+    <label for="appointmentDate" style="margin-top:12px; display:block;">Giorno appuntamento</label>
+    <input type="text" id="appointmentDate" placeholder="es. 15 luglio 2026">
+  </div>
+
+  <div id="quiz">
+    <div class="progress-bar">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">0 di 20 risposte</div>
+    </div>
+
+    <div id="questionsContainer"></div>
+
+    <div class="nav-buttons">
+      <button class="primary" id="submitBtn" disabled>Invia le risposte</button>
+    </div>
+  </div>
+
+  <div id="results">
+    <div class="results-header">
+      <h2>Grazie per aver completato il questionario!</h2>
+      <div class="for-name" id="resultForName"></div>
+    </div>
+    <div class="intro-box" style="text-align:center; font-size:1rem;">
+      Le tue risposte sono state inviate correttamente.<br>
+      Il tuo operatore le analizzerà prima dell'appuntamento e ti illustrerà il profilo di persona.
+    </div>
+    <div class="email-status" id="emailStatus"></div>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  // VATA-leaning attributes are option 'a' value, PITTA 'b', KAPHA 'c' — but randomized per question naturally by content, scoring uses explicit dosha tags.
+  {
+    section: "Struttura Fisica",
+    text: "Come descriveresti la tua corporatura abituale (da adulto, a prescindere da variazioni recenti di peso)?",
+    options: [
+      { label: "Sottile, leggera, con ossatura prominente; fatico ad aumentare di peso", dosha: "vata" },
+      { label: "Media, atletica, muscolatura ben definita", dosha: "pitta" },
+      { label: "Robusta, solida, tendo facilmente ad aumentare di peso", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Struttura Fisica",
+    text: "Come è la tua pelle generalmente?",
+    options: [
+      { label: "Secca, sottile, fredda al tatto, tende a screpolarsi", dosha: "vata" },
+      { label: "Calda, sensibile, soggetta ad arrossamenti o irritazioni, può avere nei o lentiggini", dosha: "pitta" },
+      { label: "Morbida, untuosa, fresca, spesso pallida", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Struttura Fisica",
+    text: "I tuoi capelli sono tipicamente:",
+    options: [
+      { label: "Sottili, secchi, crespi, talvolta fragili", dosha: "vata" },
+      { label: "Fini, tendenti a diradarsi o incanutire presto, talvolta oleosi alla radice", dosha: "pitta" },
+      { label: "Spessi, ondulati o lucenti, abbondanti", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Struttura Fisica",
+    text: "Le tue articolazioni e giunture:",
+    options: [
+      { label: "Sono spesso scricchiolanti o rigide, evidenti sotto la pelle", dosha: "vata" },
+      { label: "Sono flessibili, di media struttura", dosha: "pitta" },
+      { label: "Sono ben lubrificate e poco visibili, ricoperte di tessuto", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Energia e Movimento",
+    text: "Come descriveresti il tuo livello di energia tipico durante la giornata?",
+    options: [
+      { label: "A scatti: esplosiva ma irregolare, con cali improvvisi", dosha: "vata" },
+      { label: "Intensa e costante, ma posso esaurirmi se mi spingo troppo", dosha: "pitta" },
+      { label: "Stabile, duratura, parto lentamente ma resisto a lungo", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Energia e Movimento",
+    text: "Il tuo modo di camminare e muoverti è:",
+    options: [
+      { label: "Rapido, leggero, talvolta irregolare", dosha: "vata" },
+      { label: "Deciso, preciso, con passo energico", dosha: "pitta" },
+      { label: "Lento, fluido, costante", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Energia e Movimento",
+    text: "Come reagisce il tuo corpo al freddo e al caldo?",
+    options: [
+      { label: "Soffro molto il freddo, ho spesso mani e piedi freddi", dosha: "vata" },
+      { label: "Soffro il caldo più del freddo, mi accaloro facilmente", dosha: "pitta" },
+      { label: "Tollero discretamente entrambi, ma soffro l'umidità e il freddo-umido", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Digestione e Alimentazione",
+    text: "Il tuo appetito è generalmente:",
+    options: [
+      { label: "Variabile e irregolare, a volte salto i pasti senza problemi", dosha: "vata" },
+      { label: "Forte e regolare, divento irritabile se salto un pasto", dosha: "pitta" },
+      { label: "Costante ma posso facilmente non sentirlo, mangio anche senza fame reale", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Digestione e Alimentazione",
+    text: "Come è la tua digestione abitualmente?",
+    options: [
+      { label: "Irregolare, tendo a gonfiore o stitichezza", dosha: "vata" },
+      { label: "Rapida ed efficiente, talvolta acidità o bruciore di stomaco", dosha: "pitta" },
+      { label: "Lenta, sento spesso pesantezza dopo i pasti", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Digestione e Alimentazione",
+    text: "Quale gusto/sapore ti attrae di più nel cibo?",
+    options: [
+      { label: "Dolce, salato e acido — mi danno radicamento", dosha: "vata" },
+      { label: "Dolce, amaro e astringente — mi rinfrescano", dosha: "pitta" },
+      { label: "Piccante, amaro e astringente — mi stimolano", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Mente ed Emozioni",
+    text: "Sotto stress, la tua tendenza emotiva principale è:",
+    options: [
+      { label: "Ansia, preoccupazione, paura, agitazione mentale", dosha: "vata" },
+      { label: "Irritabilità, impazienza, rabbia o frustrazione", dosha: "pitta" },
+      { label: "Tendenza al ritiro, lentezza, attaccamento, a volte tristezza", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Mente ed Emozioni",
+    text: "Come funziona la tua memoria?",
+    options: [
+      { label: "Imparo in fretta ma dimentico altrettanto in fretta", dosha: "vata" },
+      { label: "Buona memoria, soprattutto se l'argomento mi interessa o serve a uno scopo", dosha: "pitta" },
+      { label: "Imparo lentamente ma quello che imparo resta a lungo", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Mente ed Emozioni",
+    text: "Il tuo stile di pensiero e decisione:",
+    options: [
+      { label: "Creativo, con molte idee, ma faccio fatica a restare focalizzato e a decidere", dosha: "vata" },
+      { label: "Logico, determinato, deciso e a volte un po' rigido nelle opinioni", dosha: "pitta" },
+      { label: "Calmo, metodico, prendo tempo prima di decidere ma poi sono stabile", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Sonno e Recupero",
+    text: "Come dormi solitamente?",
+    options: [
+      { label: "Sonno leggero, mi sveglio facilmente, talvolta insonnia", dosha: "vata" },
+      { label: "Sonno di media durata, qualità buona ma tendo a svegliarmi se ho pensieri intensi", dosha: "pitta" },
+      { label: "Sonno profondo e lungo, faccio fatica a svegliarmi al mattino", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Sonno e Recupero",
+    text: "Quando ti senti stanco, di cosa hai più bisogno per recuperare?",
+    options: [
+      { label: "Calma, riposo, routine regolari e calore", dosha: "vata" },
+      { label: "Frescura, spazio per sfogare la tensione, tempo da solo", dosha: "pitta" },
+      { label: "Movimento e stimolazione, altrimenti rischio di appesantirmi ulteriormente", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Carattere e Relazioni",
+    text: "Nelle relazioni sociali tendi a essere:",
+    options: [
+      { label: "Entusiasta, comunicativo, ma talvolta incostante nei legami", dosha: "vata" },
+      { label: "Leader naturale, diretto, competitivo", dosha: "pitta" },
+      { label: "Calmo, affettuoso, leale, a volte possessivo", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Carattere e Relazioni",
+    text: "Come gestisci il cambiamento e l'imprevisto?",
+    options: [
+      { label: "Mi adatto in fretta, anzi mi piace la novità, ma posso sentirmi disorientato", dosha: "vata" },
+      { label: "Preferisco gestirlo con un piano e mantenere il controllo della situazione", dosha: "pitta" },
+      { label: "Preferisco la stabilità e faccio resistenza ai cambiamenti improvvisi", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Tendenze Fisiche Ricorrenti",
+    text: "Quando ti squilibri o ti stanchi, quale tendenza fisica noti più spesso?",
+    options: [
+      { label: "Dolori articolari, secchezza, tensione muscolare, freddo alle estremità", dosha: "vata" },
+      { label: "Infiammazioni, acidità, eccesso di calore corporeo, pelle irritata", dosha: "pitta" },
+      { label: "Ritenzione di liquidi, congestione, sensazione di pesantezza, letargia", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Tendenze Fisiche Ricorrenti",
+    text: "Il tuo ciclo di energia durante la giornata è più alto:",
+    options: [
+      { label: "Tarda mattinata e fine pomeriggio/sera, in modo irregolare", dosha: "vata" },
+      { label: "Metà giornata (mezzogiorno), quando il fuoco digestivo è al massimo", dosha: "pitta" },
+      { label: "Mattino presto e dopo un buon riposo, con costanza nel tempo", dosha: "kapha" }
+    ]
+  },
+  {
+    section: "Tendenze Fisiche Ricorrenti",
+    text: "Sudorazione e voce:",
+    options: [
+      { label: "Sudo poco, voce piuttosto debole o velocissima quando parlo", dosha: "vata" },
+      { label: "Sudo abbondantemente, voce chiara e ben scandita", dosha: "pitta" },
+      { label: "Sudo moderatamente, voce profonda e piacevole, talvolta monotona", dosha: "kapha" }
+    ]
+  }
+];
+
+let answers = new Array(questions.length).fill(null);
+
+function renderQuestions() {
+  const container = document.getElementById('questionsContainer');
+  let html = '';
+  let lastSection = '';
+  questions.forEach((q, i) => {
+    if (q.section !== lastSection) {
+      html += `<div class="section-title">${q.section}</div>`;
+      lastSection = q.section;
+    }
+    html += `<div class="question-card">
+      <div class="question-text">${i + 1}. ${q.text}</div>
+      <div class="options">`;
+    q.options.forEach((opt, j) => {
+      html += `<label class="option" id="opt-${i}-${j}">
+        <input type="radio" name="q${i}" value="${j}" onchange="selectOption(${i}, ${j})">
+        <span>${opt.label}</span>
+      </label>`;
+    });
+    html += `</div></div>`;
+  });
+  container.innerHTML = html;
+}
+
+function selectOption(qIndex, optIndex) {
+  answers[qIndex] = optIndex;
+  questions[qIndex].options.forEach((opt, j) => {
+    const el = document.getElementById(`opt-${qIndex}-${j}`);
+    el.classList.toggle('selected', j === optIndex);
+  });
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = answers.filter(a => a !== null).length;
+  const pct = (answered / questions.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${answered} di ${questions.length} risposte`;
+  document.getElementById('submitBtn').disabled = answered !== questions.length;
+}
+
+const doshaInfo = {
+  vata: {
+    name: "Vata",
+    title: "Aria ed Etere — il principio del movimento",
+    text: "Vata governa il movimento, la comunicazione e il sistema nervoso. Quando è in equilibrio porta creatività, entusiasmo e adattabilità; quando squilibrato genera ansia, secchezza e instabilità. Beneficia di routine regolari, calore, oli nutrienti (mandorle, sesamo) e manovre di massaggio calde, lente e radicanti."
+  },
+  pitta: {
+    name: "Pitta",
+    title: "Fuoco — il principio della trasformazione",
+    text: "Pitta governa il metabolismo, la digestione e la lucidità mentale. In equilibrio dà determinazione e chiarezza; squilibrato porta irritabilità, infiammazione ed eccesso di calore. Beneficia di ambienti freschi, oli rinfrescanti (cocco, sandalo) e manovre di massaggio moderate, non troppo intense né riscaldanti."
+  },
+  kapha: {
+    name: "Kapha",
+    title: "Terra e Acqua — il principio della struttura",
+    text: "Kapha governa la struttura, la lubrificazione e la stabilità del corpo. In equilibrio dà forza e calma; squilibrato porta letargia, congestione e ristagno. Beneficia di stimolazione, movimento, oli leggeri e riscaldanti (jojoba, senape) e manovre di massaggio più vigorose e dinamiche."
+  }
+};
+
+function submitQuiz() {
+  const scores = { vata: 0, pitta: 0, kapha: 0 };
+  answers.forEach((ansIdx, qIdx) => {
+    const dosha = questions[qIdx].options[ansIdx].dosha;
+    scores[dosha]++;
+  });
+
+  const total = questions.length;
+  const pct = {
+    vata: Math.round((scores.vata / total) * 100),
+    pitta: Math.round((scores.pitta / total) * 100),
+    kapha: Math.round((scores.kapha / total) * 100)
+  };
+
+  const name = document.getElementById('personName').value.trim();
+  const appointment = document.getElementById('appointmentDate').value.trim();
+  document.getElementById('resultForName').textContent = name ? `${name}` : '';
+
+  document.getElementById('quiz').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+
+  // Determine profile: sort doshas by score
+  const sorted = Object.entries(pct).sort((a, b) => b[1] - a[1]);
+  const [first, second, third] = sorted;
+  let profileText = '';
+  if (first[1] - second[1] >= 15) {
+    profileText = `Costituzione a tendenza ${doshaInfo[first[0]].name} dominante`;
+  } else if (first[1] - third[1] < 10) {
+    profileText = `Costituzione Tridoshica (equilibrio relativo tra i tre Dosha)`;
+  } else {
+    profileText = `Costituzione a doppia dominanza ${doshaInfo[first[0]].name}-${doshaInfo[second[0]].name}`;
+  }
+
+  // Invia risultato via EmailJS
+  const dettaglioTesto = sorted.map(([key, value]) => {
+    return `${doshaInfo[key].name}: ${value}% — ${doshaInfo[key].title}\n${doshaInfo[key].text}`;
+  }).join('\n\n');
+
+  const now = new Date();
+  const dataFormattata = now.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  const statusEl = document.getElementById('emailStatus');
+  statusEl.className = 'email-status sending';
+  statusEl.textContent = 'Invio in corso…';
+
+  emailjs.send('TestDoshaMAssAyurvedico', 'template_ulvt8bf', {
+    nome: name || 'Anonimo',
+    data: dataFormattata,
+    appuntamento: appointment || '—',
+    vata: pct.vata,
+    pitta: pct.pitta,
+    kapha: pct.kapha,
+    profilo: profileText,
+    dettaglio: dettaglioTesto
+  }).then(() => {
+    statusEl.className = 'email-status success';
+    statusEl.textContent = '✓ Risposte inviate correttamente.';
+  }).catch((err) => {
+    statusEl.className = 'email-status error';
+    statusEl.textContent = 'Invio non riuscito. Controlla la connessione.';
+    console.error('EmailJS error:', err);
+  });
+}
+
+function restartQuiz() {
+  answers = new Array(questions.length).fill(null);
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  updateProgress();
+  window.scrollTo(0, 0);
+}
+
+emailjs.init('waEqb0tNUXAVgjxvs');
+
+document.getElementById('submitBtn').addEventListener('click', submitQuiz);
+
+renderQuestions();
+updateProgress();
+</script>
+
+</body>
+</html>
